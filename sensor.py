@@ -82,7 +82,7 @@ class MaribyrnongBinsSensor(Entity):
             (
                 "Tonight"
                 if self._bins_out
-                else ("Today" if self._today else ("Next " + self._day))
+                else ("Today" if self._today else self._day)
             )
             + ": "
             + ", ".join(bins_with_out_waste)
@@ -100,7 +100,7 @@ class MaribyrnongBinsSensor(Entity):
     @property
     def name(self):
         """Return the name of the sensor"""
-        return "Bin Night"
+        return "Bin day"
 
     @property
     def state(self):
