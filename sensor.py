@@ -45,6 +45,7 @@ class MaribyrnongBinsSensor(Entity):
 
         self.update()
 
+    @Throttle(SCAN_INTERVAL)
     def update(self):
         response = requests.get(
             URL
