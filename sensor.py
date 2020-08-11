@@ -10,7 +10,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.util import Throttle
 import requests
 import json
-from datetime import timedelta, date
+from datetime import timedelta, date, datetime
 import calendar
 
 __version__ = "0.0.1"
@@ -19,18 +19,25 @@ CONF_PROPERTY_CODE = "property_code"
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
-    {vol.Optional(CONF_NAME): cv.string, vol.Required(CONF_PROPERTY_CODE): cv.string}
+    {vol.Optional(CONF_NAME): cv.string, vol.Required(
+        CONF_PROPERTY_CODE): cv.string}
 )
 
 SCAN_INTERVAL = timedelta(minutes=60)
 URL = "https://maribyrnong.waste-info.com.au/api/v1/properties/%s.json?start=%s&end=%s"
 
 
+def today():
+    return date.today()
+
+
 def setup_platform(hass, config, add_entities, discovery_info=None):
     """Set up the sensor platform"""
     property_code = config.get(CONF_PROPERTY_CODE)
+    instance = MaribyrnongBinsSensor(property_code)
     if property_code:
-        add_entities([MaribyrnongBinsSensor(property_code)])
+        add_entities([instance])
+        instance.update()
 
 
 class MaribyrnongBinsSensor(Entity):
@@ -38,25 +45,9 @@ class MaribyrnongBinsSensor(Entity):
 
     def __init__(self, property_code):
         self._property_code = property_code
-
         self._state = None
-        self._day = None
-        self._tonight = False
-        self._bins = []
 
-        self.update()
-
-    @Throttle(SCAN_INTERVAL)
-    def update(self):
-        response = requests.get(
-            URL
-            % (
-                self._property_code,
-                date.today().strftime("%Y-%m-%d"),
-                date.today().strftime("%Y-%m-%d"),
-            )
-        )
-        results = json.loads(response.text)
+    def parse_response(self, results):
         if len(results) == 0:
             return
 
@@ -69,33 +60,44 @@ class MaribyrnongBinsSensor(Entity):
 
         self._bins = []
         for result in results:
-            self._bins.append(result["event_type"])
+            if result["event_type"] == "waste" or datetime.strptime(result["start_date"], "%Y-%m-%d").date() >= today():
+                self._bins.append(result["event_type"])
 
         bins_with_out_waste = map(
             lambda bin: bin.capitalize(), filter(lambda bin: bin != "waste", self._bins)
         )
 
-        self._day = calendar.day_name[collection_day]
-        self._today = collection_day == date.today().weekday()
-        self._bins_out = bins_out == date.today().weekday()
-        self._description = (
-            (
-                "Tonight"
-                if self._bins_out
-                else ("Today" if self._today else self._day)
-            )
+        day = calendar.day_name[collection_day]
+        collected_today = collection_day == today().weekday()
+        bins_out = bins_out == today().weekday()
+        desciption = (
+            ("Tonight" if bins_out else (
+                "Today" if collected_today else day))
             + ": "
             + ", ".join(bins_with_out_waste)
         )
-        self._state = self._description
+        self._state = desciption
 
         self._attribute = {
-            "description": self._description,
-            "today": self._today,
-            "bins_out": self._bins_out,
-            "day": self._day,
+            "description": desciption,
+            "today": collected_today,
+            "bins_out": bins_out,
+            "day": day,
             "bins": self._bins,
         }
+
+    @Throttle(SCAN_INTERVAL)
+    def update(self):
+        response = requests.get(
+            URL
+            % (
+                self._property_code,
+                date.today().strftime("%Y-%m-%d"),
+                (date.today() + timedelta(days=7)).strftime("%Y-%m-%d"),
+            )
+        )
+        results = json.loads(response.text)
+        self.parse_response(results)
 
     @property
     def name(self):
