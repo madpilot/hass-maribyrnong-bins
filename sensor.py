@@ -34,10 +34,10 @@ def today():
 def setup_platform(hass, config, add_entities, discovery_info=None):
     """Set up the sensor platform"""
     property_code = config.get(CONF_PROPERTY_CODE)
-    instance = MaribyrnongBinsSensor(property_code)
     if property_code:
-        add_entities([instance])
+        instance = MaribyrnongBinsSensor(property_code)
         instance.update()
+        add_entities([instance])
 
 
 class MaribyrnongBinsSensor(Entity):
@@ -46,6 +46,7 @@ class MaribyrnongBinsSensor(Entity):
     def __init__(self, property_code):
         self._property_code = property_code
         self._state = None
+        self._attribute = None
 
     def parse_response(self, results):
         if len(results) == 0:
@@ -70,16 +71,16 @@ class MaribyrnongBinsSensor(Entity):
         day = calendar.day_name[collection_day]
         collected_today = collection_day == today().weekday()
         bins_out = bins_out == today().weekday()
-        desciption = (
+        decription = (
             ("Tonight" if bins_out else (
                 "Today" if collected_today else day))
             + ": "
             + ", ".join(bins_with_out_waste)
         )
-        self._state = desciption
+        self._state = decription
 
         self._attribute = {
-            "description": desciption,
+            "description": decription,
             "today": collected_today,
             "bins_out": bins_out,
             "day": day,
