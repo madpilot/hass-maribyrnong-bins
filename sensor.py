@@ -60,7 +60,7 @@ class MaribyrnongBinsSensor(Entity):
 
         self._bins = []
         for result in results:
-            if result["event_type"] == "waste" or datetime.strptime(result["start_date"], "%Y-%m-%d").date() >= today():
+            if result["event_type"] == "waste" or datetime.strptime(result["start"], "%Y-%m-%d").date() >= today():
                 self._bins.append(result["event_type"])
 
         bins_with_out_waste = map(
