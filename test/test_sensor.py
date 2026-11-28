@@ -112,3 +112,47 @@ def test_parse_organic_bins_out(maribyrnong_bins_sensor, mocker):
         {"event_type": "organic", "start": "2020-08-11"}
     ])
     assert maribyrnong_bins_sensor._state == "Tuesday: Organic"
+
+
+NEW_LAYOUT_PROPERTY = {"collection_day": 2, "collection_day_2": None}
+
+
+def test_parse_new_layout_response(maribyrnong_bins_sensor, mocker):
+    mocker.patch('maribyrnong_bins.sensor.today',
+                 return_value=date(2026, 12, 7))
+
+    maribyrnong_bins_sensor.parse_response({
+        "property": NEW_LAYOUT_PROPERTY,
+        "events": [
+            {"event_type": "waste", "start": "2026-12-08"},
+            {"event_type": "recycle", "start": "2026-12-08",
+             "startHalfDay": True},
+            {"event_type": "waste", "start": "2026-12-15"},
+            {"event_type": "organic", "start": "2026-12-15"},
+        ],
+    })
+    assert maribyrnong_bins_sensor._state == "Tonight: Recycle"
+    assert maribyrnong_bins_sensor._attribute["bins"] == ["waste", "recycle"]
+
+
+def test_parse_new_layout_ignores_special_events(maribyrnong_bins_sensor, mocker):
+    mocker.patch('maribyrnong_bins.sensor.today',
+                 return_value=date(2026, 4, 1))
+
+    maribyrnong_bins_sensor.parse_response({
+        "property": NEW_LAYOUT_PROPERTY,
+        "events": [
+            {"event_type": "waste", "start": "2026-04-07"},
+            {"event_type": "organic", "start": "2026-04-07"},
+            {"event_type": "special", "start": "2026-04-03",
+             "end": "2026-04-04", "name": "No collections on Good Friday"},
+        ],
+    })
+    assert maribyrnong_bins_sensor._state == "Tuesday: Organic"
+    assert "special" not in maribyrnong_bins_sensor._attribute["bins"]
+
+
+def test_parse_new_layout_empty_events(maribyrnong_bins_sensor):
+    maribyrnong_bins_sensor.parse_response(
+        {"property": NEW_LAYOUT_PROPERTY, "events": []})
+    assert maribyrnong_bins_sensor._state is None

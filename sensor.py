@@ -24,7 +24,8 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
 )
 
 SCAN_INTERVAL = timedelta(minutes=60)
-URL = "https://maribyrnong.waste-info.com.au/api/v1/properties/%s.json?start=%s&end=%s"
+URL = "https://maribyrnong.waste-info.com.au/api/v1/properties/%s.json?start=%s&end=%s&new_layout=true&include_custom_fields=true"
+BIN_TYPES = ("waste", "organic", "recycle")
 
 
 def today():
@@ -48,11 +49,25 @@ class MaribyrnongBinsSensor(Entity):
         self._state = None
         self._attribute = None
 
+    @staticmethod
+    def normalise_response(results):
+        """Return (property, events) for both the legacy and new_layout formats.
+
+        Legacy: a list of events, with "property" attached to the first one.
+        new_layout: {"property": {...}, "events": [...]}.
+        """
+        if isinstance(results, dict):
+            return results.get("property"), results.get("events") or []
+        if results:
+            return results[0].get("property"), results
+        return None, []
+
     def parse_response(self, results):
-        if len(results) == 0:
+        prop, events = self.normalise_response(results)
+        if not prop or not events:
             return
 
-        collection_day = int(results[0]["property"]["collection_day"]) - 1
+        collection_day = int(prop["collection_day"]) - 1
         if collection_day == -1:
             collection_day = 6
         bins_out = collection_day - 1
@@ -60,9 +75,13 @@ class MaribyrnongBinsSensor(Entity):
             bins_out = 6
 
         self._bins = []
-        for result in results:
-            if result["event_type"] == "waste" or (datetime.strptime(result["start"], "%Y-%m-%d").date() >= today() and datetime.strptime(result["start"], "%Y-%m-%d").date() < today() + timedelta(days=7)):
-                self._bins.append(result["event_type"])
+        for event in events:
+            if event["event_type"] not in BIN_TYPES:
+                continue  # e.g. "special" notices
+            start = datetime.strptime(
+                event.get("start") or event["start_date"], "%Y-%m-%d").date()
+            if today() <= start < today() + timedelta(days=7):
+                self._bins.append(event["event_type"])
 
         bins_with_out_waste = map(
             lambda bin: bin.capitalize(), filter(lambda bin: bin != "waste", self._bins)
