@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Find your address",
+        "description": "Search for your address in the Maribyrnong City Council waste-info service.",
+        "data": {
+          "address": "Address"
+        },
+        "data_description": {
+          "address": "Part of your address, e.g. \"12 Example St\". Only the first 50 matches are shown, so be as specific as you can."
+        }
+      },
+      "select": {
+        "title": "Choose your address",
+        "data": {
+          "property_code": "Address"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the Maribyrnong council waste-info service. Try again later.",
+      "no_results": "No addresses matched. Try a different or shorter part of your address."
+    },
+    "abort": {
+      "already_configured": "This property is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "bin_day": {
+        "name": "Bin day"
+      }
+    }
+  }
+}

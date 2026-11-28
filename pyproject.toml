@@ -1,0 +1,15 @@
+[project]
+name = "hass-maribyrnong-bins"
+version = "2.0.0"
+description = "Home Assistant integration for Maribyrnong City Council bin collection days"
+license = "MIT"
+requires-python = ">=3.14"
+
+[project.optional-dependencies]
+test = [
+    "pytest-homeassistant-custom-component",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

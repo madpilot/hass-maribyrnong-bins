@@ -1,0 +1,13 @@
+{
+  "domain": "maribyrnong_bins",
+  "name": "Maribyrnong Bins",
+  "categories": ["local_services"],
+  "codeowners": ["@madpilot"],
+  "config_flow": true,
+  "documentation": "https://github.com/madpilot/hass-maribyrnong-bins",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/madpilot/hass-maribyrnong-bins/issues",
+  "requirements": [],
+  "version": "2.0.0"
+}

@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "sensor": {
+      "bin_day": {
+        "default": "mdi:delete"
+      }
+    }
+  }
+}
